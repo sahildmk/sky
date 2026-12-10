@@ -8,6 +8,11 @@ Sky is a native macOS app written in Swift, SwiftUI and AppKit, and uses Liquid 
 
 ## What it does
 
+**The welcome tour**
+
+- The first time Sky opens, a card on the desktop walks you through Sky using the real shelf: take a screenshot, point at the stack, preview a screenshot, bring the shelf back with the shortcut (and change it if you like), and see the name Sky gave your screenshot. It ends with two choices, Open at Login and skipping macOS's floating thumbnail. Each step moves on as soon as you do the thing it asks, or you can skip it.
+- The card stays out of your screenshots, and it doesn't take keyboard focus from the app you're in until you click it. Take the tour again from the menu bar.
+
 **The shelf**
 
 - A new screenshot drops onto a stack at the top of your main display and goes straight onto the clipboard, ready to paste. The stack hides itself a few seconds later.
@@ -21,7 +26,7 @@ Sky is a native macOS app written in Swift, SwiftUI and AppKit, and uses Liquid 
 
 **The keyboard**
 
-- Press ⇧⌘6 from any app to bring the shelf down with your newest screenshot selected. Change the shortcut in Settings (⌘, from the menu bar icon). On a Mac with a Touch Bar, ⇧⌘6 is also macOS's shortcut for a picture of the Touch Bar, and Sky's takes its place until you choose another.
+- Press ⌃⇧3 from any app to bring the shelf down with your newest screenshot selected. Change the shortcut in the welcome tour or in Settings (⌘, from the menu bar icon). If the shortcut is still ⇧⌘6, which macOS now uses for Visual Intelligence, Sky moves it to ⌃⇧3 once.
 - ← and → select a screenshot, Space previews it, Return copies it and closes the shelf so you can paste straight away, C or ⌘C copies it, ⌘⌫ moves it to the Trash, and Esc or the shortcut again closes the shelf. The keys are shown along the bottom of the shelf while you use it.
 - Opened this way, the shelf keeps keyboard focus without bringing Sky to the front, and closes if you click into another app. Pointing at a card selects it too, so you can mix the two. When the shelf is up because you're pointing at it, only C and ⌘C reach it, so typing meant for another app can't trash or close anything.
 
@@ -40,6 +45,7 @@ Sky is a native macOS app written in Swift, SwiftUI and AppKit, and uses Liquid 
 - _Keep Shelf Visible_ stops the shelf hiding itself.
 - _Skip macOS Floating Thumbnail_ turns off the small preview macOS shows in the corner after a capture. macOS waits for that thumbnail to go away (about five seconds) before it saves the file, so turning it off puts screenshots on the shelf straight away. This changes the same setting as the Options menu in the Screenshot app.
 - _Open at Login_.
+- _Take the Tour_ runs the welcome tour again.
 
 ## How Sky finds your screenshots
 

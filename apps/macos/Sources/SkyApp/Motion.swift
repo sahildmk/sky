@@ -62,6 +62,13 @@ enum Motion {
     /// A button going down under the pointer.
     static var press: Animation { easeOut(0.1) }
 
+    /// A welcome tour card arriving.
+    static var onboardingIn: Animation { spring(response: 0.42, damping: 0.88) }
+
+    /// A welcome tour card leaving, before the next one arrives.
+    static var onboardingOut: Animation { easeOut(onboardingOutDuration) }
+    static let onboardingOutDuration: Double = 0.16
+
     /// cubic-bezier(0.23, 1, 0.32, 1): starts fast, so the response is immediate.
     private static func easeOut(_ duration: Double) -> Animation {
         .timingCurve(0.23, 1, 0.32, 1, duration: reduceMotion ? min(duration, 0.15) : duration)

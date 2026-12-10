@@ -89,6 +89,27 @@ public enum Snapshots {
 
         try await write("settings", size: CGSize(width: 420, height: 470), SettingsView().background(Color(nsColor: .windowBackgroundColor)))
 
+        // Each step of the welcome tour, as its card appears on the desktop.
+        let tour = OnboardingState()
+        tour.plan = [.welcome, .capture, .shelf, .preview, .recall, .named, .ready]
+        tour.isShown = true
+        tour.screenshot = TourScreenshot(
+            path: newest.path,
+            createdAt: newest.createdAt,
+            originalName: "Screenshot 2026-12-10 at 9.41.07 am.png",
+            currentName: newest.url.lastPathComponent
+        )
+        for (index, step) in tour.plan.enumerated() {
+            tour.step = step
+            let view = OnboardingView(state: tour, perform: { _ in })
+            let size = NSHostingView(rootView: view).fittingSize
+            try await write("tour-\(index + 1)-\(step)", size: size, backdrop(view))
+        }
+        tour.step = .capture
+        tour.didSucceed = true
+        let done = OnboardingView(state: tour, perform: { _ in })
+        try await write("tour-2-capture-done", size: NSHostingView(rootView: done).fittingSize, backdrop(done))
+
         // The preview, sized as it would be on a 1512 × 945 point display.
         let state = preview.state
         state.record = newest

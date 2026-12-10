@@ -74,11 +74,27 @@ final class ShelfController: NSObject, NSWindowDelegate {
             UserDefaults.standard.set(newValue, forKey: "keepsShelfVisible")
             if newValue {
                 hideDeadline = nil
-            } else if state.isPresented, !state.isKeyboardDriven {
+            } else if state.isPresented, !state.isKeyboardDriven, !staysVisible {
                 hideDeadline = Date() + Self.lingerAfterHover
             }
         }
     }
+
+    /// Keeps the shelf from hiding itself until released, without changing
+    /// the person's Keep Shelf Visible choice. It can still be dismissed.
+    var isHeldOpen = false {
+        didSet {
+            guard isHeldOpen != oldValue else { return }
+            if isHeldOpen {
+                hideDeadline = nil
+            } else if state.isPresented, !state.isKeyboardDriven, !keepsVisible {
+                hideDeadline = Date() + Self.lingerAfterHover
+            }
+        }
+    }
+
+    /// The shelf stays up until it is dismissed.
+    private var staysVisible: Bool { keepsVisible || isHeldOpen }
 
     var isPresented: Bool { state.isPresented }
 
@@ -128,7 +144,7 @@ final class ShelfController: NSObject, NSWindowDelegate {
                 if !isVisible(state.selected) { state.selected = visibleItems.first }
             }
         } else {
-            hideDeadline = keepsVisible ? nil : Date() + linger
+            hideDeadline = staysVisible ? nil : Date() + linger
         }
         if !state.isPresented {
             pointerWhenShown = NSEvent.mouseLocation
@@ -193,10 +209,10 @@ final class ShelfController: NSObject, NSWindowDelegate {
     }
 
     /// Leaves keyboard mode: Esc, Return, the shortcut, or a click elsewhere.
-    /// With Keep Shelf Visible on, the shelf stays and goes back to following
-    /// the pointer; otherwise it hides.
+    /// With Keep Shelf Visible on, or while the shelf is held open, it stays
+    /// and goes back to following the pointer; otherwise it hides.
     private func endKeyboardMode(animated: Bool) {
-        guard keepsVisible else { return hide(animated: animated) }
+        guard staysVisible else { return hide(animated: animated) }
         state.isKeyboardDriven = false
         hideDeadline = nil
         pointerWhenShown = NSEvent.mouseLocation
@@ -421,7 +437,7 @@ final class ShelfController: NSObject, NSWindowDelegate {
         // A thread hangs below its card, so the shelf stays open and expanded
         // while it does, with that thread's card selected.
         if threadPanel.isOpen {
-            hideDeadline = keepsVisible ? nil : now + Self.lingerAfterHover
+            hideDeadline = staysVisible ? nil : now + Self.lingerAfterHover
             collapseDeadline = nil
             if let id = threadPanel.state.thread?.id, isVisible(.thread(id: id)), state.selected != .thread(id: id) {
                 withAnimation(Motion.hover) { state.selected = .thread(id: id) }
@@ -435,7 +451,7 @@ final class ShelfController: NSObject, NSWindowDelegate {
         let isOver = layout.hoverRect(extendingUpBy: distanceToScreenTop).contains(point)
 
         // Resting at the top edge holds the shelf open, as it does the Dock.
-        if !keepsVisible, let screen = NSScreen.screens.first,
+        if !staysVisible, let screen = NSScreen.screens.first,
            edgeReveal.band(on: screen.frame).insetBy(dx: 0, dy: -1).contains(mouse) {
             hideDeadline = now + Self.lingerAfterEdgeReveal
         }
@@ -446,7 +462,7 @@ final class ShelfController: NSObject, NSWindowDelegate {
                 takeKeyboardFocus()
             }
             collapseDeadline = nil
-            if !keepsVisible { hideDeadline = now + Self.lingerAfterHover }
+            if !staysVisible { hideDeadline = now + Self.lingerAfterHover }
             if !state.isExpanded, !contents.isEmpty {
                 withAnimation(Motion.expand) { state.isExpanded = true }
                 expandedAt = now

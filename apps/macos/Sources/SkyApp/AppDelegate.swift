@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var threadPanel = ThreadPanelController(threads: threads)
     private lazy var shelf = ShelfController(store: store, threads: threads, preview: preview, threadPanel: threadPanel)
     private let settings = SettingsWindowController()
+    private lazy var onboarding = OnboardingController(shelf: shelf, preview: preview)
     private lazy var naming = NewScreenshotNaming(store: store)
     private var watcher: DirectoryWatcher?
     private var statusItem: NSStatusItem?
@@ -37,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.shelf.copy(record)
             }
             self.shelf.show()
+            self.onboarding.screenshotArrived(record)
             self.naming.name(record)
         }
         store.onRename = { [weak self] old, new in
@@ -44,11 +46,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ScreenshotOperations(store: self.store).replaceOnClipboard(old, with: new)
             self.shelf.screenshotRenamed(from: old, to: new)
             self.preview.screenshotRenamed(from: old, to: new)
+            self.onboarding.screenshotRenamed(from: old, to: new)
         }
         naming.prewarm()
         watch(ScreenshotLocation.current())
         installStatusItem()
         shelf.startWatchingTopEdge()
+        ShelfShortcut.moveOffVisualIntelligence()
         KeyboardShortcuts.onKeyDown(for: .toggleShelf) { [weak self] in
             MainActor.assumeIsolated { self?.shelf.toggleFromKeyboard() }
         }
@@ -59,6 +63,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         RunLoop.main.add(timer, forMode: .common)
         locationCheck = timer
+
+        if !OnboardingController.hasCompleted {
+            onboarding.start()
+        }
     }
 
     private func watch(_ directory: URL) {
@@ -128,10 +136,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(thumbnail)
 
         let login = item("Open at Login", action: #selector(toggleOpenAtLogin), key: "")
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        login.state = OpenAtLogin.isEnabled ? .on : .off
         menu.addItem(login)
 
         menu.addItem(.separator())
+        menu.addItem(item("Take the Tour…", action: #selector(startTour), key: ""))
         menu.addItem(item("Settings…", action: #selector(openSettings), key: ","))
         menu.addItem(item("Quit Sky", action: #selector(quit), key: "q"))
     }
@@ -181,11 +190,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggleOpenAtLogin() {
+        OpenAtLogin.set(!OpenAtLogin.isEnabled)
+    }
+
+    @objc private func startTour() { onboarding.start() }
+
+    @objc private func openSettings() { settings.show() }
+
+    @objc private func quit() { NSApp.terminate(nil) }
+}
+
+/// Whether Sky opens when the person logs in.
+@MainActor
+enum OpenAtLogin {
+    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+
+    /// Turns it on or off, explaining in an alert if macOS refuses.
+    static func set(_ enabled: Bool) {
         do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
+            if enabled {
                 try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
             }
         } catch {
             let alert = NSAlert(error: error)
@@ -194,10 +220,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.runModal()
         }
     }
-
-    @objc private func openSettings() { settings.show() }
-
-    @objc private func quit() { NSApp.terminate(nil) }
 }
 
 /// The "Show Floating Thumbnail" option in the Screenshot app's Options menu.
